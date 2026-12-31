@@ -129,3 +129,6 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'login'
+
+# Type of the automatic id column in each table
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

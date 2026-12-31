@@ -32,7 +32,8 @@ Then open http://127.0.0.1:8000 and create an account. Run the tests with `pytho
 | `config/urls.py` | Top-level web addresses |
 | `boats/urls.py` | The app's web addresses |
 | `boats/views.py` | Code that builds each page |
-| `boats/models.py` | Database tables (from step 2) |
+| `boats/forms.py` | Input forms and their validation |
+| `boats/models.py` | Database tables (boats and engines) |
 | `boats/tests.py` | Automatic checks |
 | `templates/` | HTML pages; `base.html` is the shared frame |
 | `boats/static/boats/style.css` | Styling |

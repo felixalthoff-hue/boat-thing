@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+  <p><a href="{% url 'home' %}">&larr; My boats</a></p>
+  <h1>{{ boat.name }}</h1>
+  <p>{{ boat.get_kind_display }} ·
+    <a href="{% url 'boat_edit' boat.id %}">Edit</a> ·
+    <a href="{% url 'boat_delete' boat.id %}">Delete</a></p>
+
+  <h2>Engines</h2>
+  <ul>
+    {% for engine in boat.engines.all %}
+      <li>
+        <strong>{{ engine.name }}</strong>: {{ engine.get_mounting_display }},
+        {{ engine.get_fuel_display }}, {{ engine.get_stroke_display }}, {{ engine.hours }} h
+        <br>
+        <a href="{% url 'engine_edit' engine.id %}">Edit</a> ·
+        <a href="{% url 'engine_delete' engine.id %}">Delete</a>
+      </li>
+    {% empty %}
+      <li>No engines yet.</li>
+    {% endfor %}
+  </ul>
+  <p><a href="{% url 'engine_add' boat.id %}">Add an engine</a></p>
+{% endblock %}

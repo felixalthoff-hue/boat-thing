@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>My boats</h1>
-  <p>No boats yet. Adding them comes in step 2.</p>
+  <ul>
+    {% for boat in boats %}
+      <li><a href="{% url 'boat_detail' boat.id %}">{{ boat.name }}</a> ({{ boat.get_kind_display }})</li>
+    {% empty %}
+      <li>No boats yet.</li>
+    {% endfor %}
+  </ul>
+  <p><a href="{% url 'boat_add' %}">Add a boat</a></p>
 {% endblock %}

@@ -1,5 +1,5 @@
 body { font-family: system-ui, sans-serif; margin: 0; }
 header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #0b3d5c; color: white; }
 main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
-input { display: block; width: 100%; box-sizing: border-box; padding: .5rem; font-size: 1rem; }
+input, select { display: block; width: 100%; box-sizing: border-box; padding: .5rem; font-size: 1rem; }
 button { padding: .5rem 1rem; font-size: 1rem; }
