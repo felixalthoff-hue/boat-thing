@@ -1,9 +1,11 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.utils import timezone
 
-from .models import Boat, Engine, Trip
+from .models import Boat, Engine, MaintenanceTask, Trip, add_months
 
 
 class AccountTests(TestCase):
@@ -156,3 +158,82 @@ class TripTests(TestCase):
     def test_checkbox_knows_the_current_total(self):
         response = self.client.get(f"/boats/{self.boat.id}/trips/add/")
         self.assertContains(response, 'data-total="100.0"')
+
+
+class MaintenanceTests(TestCase):
+    def setUp(self):
+        self.anna = User.objects.create_user("anna")
+        self.boat = Boat.objects.create(owner=self.anna, name="Albatross")
+        self.engine = Engine.objects.create(
+            boat=self.boat, name="Main", mounting="inboard", fuel="diesel", hours=200
+        )
+        self.task = self.boat.tasks.create(
+            engine=self.engine, name="Oil", interval_hours=100, interval_months=12
+        )
+        self.today = timezone.localdate()
+        self.client.force_login(self.anna)
+
+    def done(self, days_ago=0, hours=200):
+        self.task.records.create(date=self.today - timedelta(days=days_ago), engine_hours=hours)
+
+    def label(self):
+        return MaintenanceTask.objects.get(id=self.task.id).status()[1]
+
+    def test_no_record(self):
+        self.assertEqual(self.label(), "No record yet")
+
+    def test_hours_and_months_whichever_comes_first(self):
+        self.done(hours=200)
+        self.assertEqual(self.label(), "OK")
+        self.task.records.update(engine_hours=105)  # 5 h left
+        self.assertEqual(self.label(), "Due soon")
+        self.task.records.update(engine_hours=100)  # interval used up
+        self.assertEqual(self.label(), "Overdue")
+        self.task.records.update(engine_hours=200, date=self.today - timedelta(days=400))
+        self.assertEqual(self.label(), "Overdue")
+
+    def test_newest_record_counts(self):
+        self.done(days_ago=500, hours=10)
+        self.done(days_ago=1, hours=200)
+        self.assertEqual(self.label(), "OK")
+
+    def test_add_months_handles_short_months(self):
+        self.assertEqual(add_months(date(2027, 1, 31), 1), date(2027, 2, 28))
+        self.assertEqual(add_months(date(2027, 12, 1), 12), date(2028, 12, 1))
+
+    def test_mark_as_done_through_the_form(self):
+        url = f"/tasks/{self.task.id}/done/"
+        self.assertContains(self.client.get(url), 'value="200.0"')  # prefilled
+        future = self.today + timedelta(days=1)
+        self.assertContains(self.client.post(url, {"date": future, "engine_hours": "200"}), "future")
+        self.client.post(url, {"date": self.today, "engine_hours": "200"})
+        self.assertEqual(self.task.records.count(), 1)
+
+    def test_suggestions_are_added_once_without_intervals(self):
+        url = f"/boats/{self.boat.id}/tasks/suggested/"
+        self.client.post(url)
+        count = self.boat.tasks.count()
+        self.client.post(url)
+        self.assertEqual(self.boat.tasks.count(), count)
+        self.assertTrue(self.boat.tasks.filter(name="Shaft seal", interval_months=None).exists())
+        self.assertFalse(self.boat.tasks.filter(name="Spark plugs").exists())  # diesel
+
+    def test_hours_interval_needs_an_engine(self):
+        response = self.client.post(
+            f"/boats/{self.boat.id}/tasks/add/", {"name": "Hull", "interval_hours": "5"}
+        )
+        self.assertContains(response, "Choose an engine")
+
+    def test_other_users_cannot_touch_maintenance(self):
+        self.done()
+        record = self.task.records.get()
+        self.client.force_login(User.objects.create_user("bo"))
+        t, b = self.task.id, self.boat.id
+        for url in [
+            f"/tasks/{t}/", f"/tasks/{t}/edit/", f"/tasks/{t}/delete/", f"/tasks/{t}/done/",
+            f"/boats/{b}/tasks/add/", f"/records/{record.id}/delete/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+            self.assertEqual(self.client.post(url).status_code, 404, url)
+        self.assertEqual(self.client.post(f"/boats/{b}/tasks/suggested/").status_code, 404)
+        self.assertEqual(self.boat.tasks.count(), 1)

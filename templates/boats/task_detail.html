@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+  <p><a href="{% url 'boat_detail' task.boat_id %}">&larr; {{ task.boat.name }}</a></p>
+  <h1>{{ task.name }}</h1>
+  {% if task.engine %}<p>Engine: {{ task.engine.name }} ({{ task.engine.hours }} h)</p>{% endif %}
+  <p><span class="status status-{{ status.0 }}">{{ status.1 }}</span> {{ status.2 }}</p>
+  <p>Interval:
+    {% if task.interval_hours %}{{ task.interval_hours }} engine hours{% endif %}
+    {% if task.interval_hours and task.interval_months %}or{% endif %}
+    {% if task.interval_months %}{{ task.interval_months }} months{% endif %}
+    {% if not task.interval_hours and not task.interval_months %}not set{% endif %}
+  </p>
+  <p><a href="{% url 'record_add' task.id %}">Mark as done</a> ·
+    <a href="{% url 'task_edit' task.id %}">Set interval or edit</a> ·
+    <a href="{% url 'task_delete' task.id %}">Delete</a></p>
+
+  <h2>History</h2>
+  <ul>
+    {% for record in task.records.all %}
+      <li>
+        <strong>{{ record.date|date:"j M Y" }}</strong>{% if record.engine_hours is not None %} · {{ record.engine_hours }} h{% endif %}{% if record.cost is not None %} · cost {{ record.cost }}{% endif %}
+        {% if record.notes %}<br>{{ record.notes|linebreaksbr }}{% endif %}
+        <br><a href="{% url 'record_delete' record.id %}">Delete</a>
+      </li>
+    {% empty %}
+      <li>Not done yet, or not recorded.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

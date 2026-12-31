@@ -36,7 +36,10 @@ def home(request):
 
 @login_required
 def boat_detail(request, boat_id):
-    return render(request, "boats/detail.html", {"boat": get_boat(request, boat_id)})
+    boat = get_boat(request, boat_id)
+    tasks = [(task, task.status()) for task in boat.tasks.all()]
+    tasks.sort(key=lambda pair: pair[1][0])  # most urgent first
+    return render(request, "boats/detail.html", {"boat": boat, "tasks": tasks})
 
 
 @login_required
@@ -98,7 +101,7 @@ def engine_delete(request, engine_id):
         boat_id = engine.boat_id
         engine.delete()
         return redirect("boat_detail", boat_id=boat_id)
-    return render(request, "boats/confirm_delete.html", {"name": engine.name})
+    return render(request, "boats/confirm_delete.html", {"name": f"{engine.name}, including its maintenance tasks and history"})
 
 
 def get_trip(request, trip_id):

@@ -6,5 +6,5 @@
     {{ form.as_p }}
     <button>Save</button>
   </form>
-  <p><a href="{% url 'home' %}">Cancel</a></p>
+  <p><a href="{{ back|default:'/' }}">Cancel</a></p>
 {% endblock %}

@@ -22,6 +22,24 @@
   </ul>
   <p><a href="{% url 'engine_add' boat.id %}">Add an engine</a></p>
 
+  <h2>Maintenance</h2>
+  <p><a href="{% url 'task_add' boat.id %}">Add a task</a></p>
+  <form method="post" action="{% url 'add_suggested' boat.id %}">
+    {% csrf_token %}
+    <button>Add suggested tasks</button>
+  </form>
+  <ul>
+    {% for task, status in tasks %}
+      <li>
+        <span class="status status-{{ status.0 }}">{{ status.1 }}</span>
+        <a href="{% url 'task_detail' task.id %}">{{ task.name }}</a>{% if task.engine %} ({{ task.engine.name }}){% endif %}
+        {% if status.2 %}<br>{{ status.2 }}{% endif %}
+      </li>
+    {% empty %}
+      <li>No tasks yet.</li>
+    {% endfor %}
+  </ul>
+
   <h2>Trips</h2>
   <p><a href="{% url 'trip_add' boat.id %}">Log a trip</a></p>
   <ul>

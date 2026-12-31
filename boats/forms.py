@@ -2,8 +2,9 @@
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
-from .models import Boat, Engine, Trip
+from .models import Boat, Engine, MaintenanceTask, ServiceRecord, Trip
 
 
 class BoatForm(forms.ModelForm):
@@ -75,3 +76,50 @@ class EngineHoursForm(forms.Form):
         if self.cleaned_data.get("is_total"):
             return hours - self.engine.hours
         return hours
+
+
+class TaskForm(forms.ModelForm):
+    class Meta:
+        model = MaintenanceTask
+        fields = ["name", "engine", "interval_hours", "interval_months"]
+        labels = {"engine": "Engine (leave empty for the boat itself)"}
+        help_texts = {"interval_hours": "Check your engine's manual for the interval."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:  # history belongs to one engine, so it can't be moved
+            del self.fields["engine"]
+        else:  # only offer this boat's engines
+            self.fields["engine"].queryset = self.instance.boat.engines.all()
+            self.fields["engine"].label_from_instance = lambda engine: engine.name
+
+    def clean(self):
+        data = super().clean()
+        engine = data.get("engine", self.instance.engine)
+        if data.get("interval_hours") and engine is None:
+            self.add_error("interval_hours", "Choose an engine to use an interval in hours.")
+        return data
+
+
+class ServiceRecordForm(forms.ModelForm):
+    class Meta:
+        model = ServiceRecord
+        fields = ["date", "engine_hours", "cost", "notes"]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, task, **kwargs):
+        super().__init__(*args, instance=ServiceRecord(task=task), **kwargs)
+        if task.engine is None:
+            del self.fields["engine_hours"]
+        else:
+            self.initial["engine_hours"] = task.engine.hours
+            self.fields["engine_hours"].required = bool(task.interval_hours)
+
+    def clean_date(self):
+        value = self.cleaned_data["date"]
+        if value > timezone.localdate():
+            raise forms.ValidationError("The date can't be in the future.")
+        return value
