@@ -26,8 +26,9 @@
   <p><a href="{% url 'task_add' boat.id %}">Add a task</a></p>
   <form method="post" action="{% url 'add_suggested' boat.id %}">
     {% csrf_token %}
-    <button>Add suggested tasks</button>
+    <button>Add standard service points</button>
   </form>
+  <p><small>Adds the usual items for each engine with typical intervals. Check them against your engine's manual.</small></p>
   <ul>
     {% for task, status in tasks %}
       <li>

@@ -9,6 +9,7 @@
     {% if task.interval_hours and task.interval_months %}or{% endif %}
     {% if task.interval_months %}{{ task.interval_months }} months{% endif %}
     {% if not task.interval_hours and not task.interval_months %}not set{% endif %}
+    {% if task.typical_interval %}<br><small>Typical value. Check your engine's manual.</small>{% endif %}
   </p>
   <p><a href="{% url 'record_add' task.id %}">Mark as done</a> ·
     <a href="{% url 'task_edit' task.id %}">Set interval or edit</a> ·

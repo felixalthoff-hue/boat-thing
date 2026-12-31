@@ -131,6 +131,9 @@ class MaintenanceTask(models.Model):
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(600)],
     )
 
+    # True while the intervals are our general values, not ones the owner entered
+    typical_interval = models.BooleanField(default=False, editable=False)
+
     class Meta:
         ordering = ["name", "id"]
 

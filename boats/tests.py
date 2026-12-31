@@ -209,14 +209,44 @@ class MaintenanceTests(TestCase):
         self.client.post(url, {"date": self.today, "engine_hours": "200"})
         self.assertEqual(self.task.records.count(), 1)
 
-    def test_suggestions_are_added_once_without_intervals(self):
-        url = f"/boats/{self.boat.id}/tasks/suggested/"
-        self.client.post(url)
+    def add_standard(self):
+        self.client.post(f"/boats/{self.boat.id}/tasks/suggested/")
+
+    def test_standard_points_are_added_once_with_intervals(self):
+        self.add_standard()
         count = self.boat.tasks.count()
-        self.client.post(url)
+        self.add_standard()
         self.assertEqual(self.boat.tasks.count(), count)
-        self.assertTrue(self.boat.tasks.filter(name="Shaft seal", interval_months=None).exists())
+        seal = self.boat.tasks.get(name="Shaft seal")
+        self.assertEqual((seal.interval_months, seal.typical_interval), (12, True))
         self.assertFalse(self.boat.tasks.filter(name="Spark plugs").exists())  # diesel
+
+    def test_two_and_four_stroke_outboards_differ(self):
+        for name, stroke in [("Two", 2), ("Four", 4)]:
+            Engine.objects.create(
+                boat=self.boat, name=name, mounting="outboard", fuel="petrol", stroke=stroke
+            )
+        self.add_standard()
+        names = lambda engine: set(self.boat.tasks.filter(engine__name=engine).values_list("name", flat=True))
+        self.assertIn("Engine oil and filter", names("Four"))
+        self.assertNotIn("Engine oil and filter", names("Two"))
+        self.assertIn("Oil mix or injection system", names("Two"))
+
+    def test_own_intervals_are_kept(self):
+        self.boat.tasks.filter(id=self.task.id).update(name="Engine oil and filter", interval_hours=50)
+        self.add_standard()
+        self.task.refresh_from_db()
+        self.assertEqual((self.task.interval_hours, self.task.typical_interval), (50, False))
+
+    def test_editing_an_interval_removes_the_typical_mark(self):
+        self.add_standard()
+        task = self.boat.tasks.get(name="Coolant")
+        self.client.post(
+            f"/tasks/{task.id}/edit/",
+            {"name": "Coolant", "interval_hours": "500", "interval_months": "24"},
+        )
+        task.refresh_from_db()
+        self.assertFalse(task.typical_interval)
 
     def test_hours_interval_needs_an_engine(self):
         response = self.client.post(

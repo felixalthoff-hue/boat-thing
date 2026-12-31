@@ -18,13 +18,17 @@ def get_task(request, task_id):
 @require_POST  # it changes data, so only a button press can trigger it
 def add_suggested(request, boat_id):
     boat = get_boat(request, boat_id)
-    wanted = [(None, name) for name in BOAT_TASKS]
+    wanted = [(None, *entry) for entry in BOAT_TASKS]
     for engine in boat.engines.all():
-        wanted += [(engine, name) for name in engine_tasks(engine)]
-    for engine, name in wanted:
-        # Skips tasks that are already there, so pressing twice is harmless
-        if not boat.tasks.filter(engine=engine, name=name).exists():
-            boat.tasks.create(engine=engine, name=name)
+        wanted += [(engine, *entry) for entry in engine_tasks(engine)]
+    for engine, name, hours, months in wanted:
+        intervals = {"interval_hours": hours, "interval_months": months, "typical_interval": True}
+        task = boat.tasks.filter(engine=engine, name=name).first()
+        if task is None:
+            boat.tasks.create(engine=engine, name=name, **intervals)
+        elif not task.interval_hours and not task.interval_months:
+            # Fill in empty intervals, but never overwrite ones already set
+            boat.tasks.filter(id=task.id).update(**intervals)
     return redirect("boat_detail", boat_id=boat.id)
 
 
@@ -52,6 +56,8 @@ def task_edit(request, task_id):
     task = get_task(request, task_id)
     form = TaskForm(request.POST or None, instance=task)
     if form.is_valid():
+        if {"interval_hours", "interval_months"} & set(form.changed_data):
+            task.typical_interval = False  # the owner has set their own
         form.save()
         return redirect("task_detail", task_id=task.id)
     return render(request, "boats/form.html", {
