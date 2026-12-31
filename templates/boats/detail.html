@@ -21,4 +21,21 @@
     {% endfor %}
   </ul>
   <p><a href="{% url 'engine_add' boat.id %}">Add an engine</a></p>
+
+  <h2>Trips</h2>
+  <p><a href="{% url 'trip_add' boat.id %}">Log a trip</a></p>
+  <ul>
+    {% for trip in boat.trips.all %}
+      <li>
+        <strong>{{ trip.date|date:"j M Y" }}</strong>: {{ trip.duration }} h{% if trip.distance is not None %}, {{ trip.distance }} NM{% endif %}{% if trip.fuel is not None %}, {{ trip.fuel }} l fuel{% endif %}
+        {% for row in trip.engine_hours.all %}<br>{{ row.engine.name }}: {{ row.hours }} engine hours{% endfor %}
+        {% if trip.notes %}<br>{{ trip.notes|linebreaksbr }}{% endif %}
+        <br>
+        <a href="{% url 'trip_edit' trip.id %}">Edit</a> ·
+        <a href="{% url 'trip_delete' trip.id %}">Delete</a>
+      </li>
+    {% empty %}
+      <li>No trips yet.</li>
+    {% endfor %}
+  </ul>
 {% endblock %}

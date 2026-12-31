@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from .models import Boat, Engine
+from .models import Boat, Engine, Trip
 
 
 class AccountTests(TestCase):
@@ -81,3 +83,68 @@ class BoatTests(TestCase):
         self.assertTrue(Boat.objects.filter(id=self.boat.id).exists())
         self.client.post(f"/boats/{self.boat.id}/delete/")
         self.assertFalse(Boat.objects.filter(id=self.boat.id).exists())
+
+
+class TripTests(TestCase):
+    def setUp(self):
+        self.anna = User.objects.create_user("anna")
+        self.boat = Boat.objects.create(owner=self.anna, name="Albatross")
+        self.engine = Engine.objects.create(
+            boat=self.boat, name="Main", mounting="inboard", fuel="diesel", hours=100
+        )
+        self.client.force_login(self.anna)
+
+    def post(self, url, **engine_fields):
+        data = {"date": "2026-06-01", "duration": "3"}
+        for name, value in engine_fields.items():
+            data[f"engine{self.engine.id}-{name}"] = value
+        return self.client.post(url, data)
+
+    def add(self, **engine_fields):
+        return self.post(f"/boats/{self.boat.id}/trips/add/", **engine_fields)
+
+    def assert_total(self, expected):
+        self.engine.refresh_from_db()
+        self.assertEqual(self.engine.hours, Decimal(expected))
+
+    def test_hours_run_adds_to_total(self):
+        self.add(hours_run="2.5")
+        self.assert_total("102.5")
+
+    def test_meter_reading_gives_difference(self):
+        self.add(meter="104.2")
+        self.assert_total("104.2")
+        self.assertEqual(Trip.objects.get().engine_hours.get().hours, Decimal("4.2"))
+
+    def test_trip_without_engine_hours(self):
+        self.add()
+        self.assertEqual(Trip.objects.count(), 1)
+        self.assert_total("100")
+
+    def test_both_or_too_low_reading_rejected(self):
+        self.assertContains(self.add(hours_run="1", meter="105"), "not both")
+        self.assertContains(self.add(meter="99"), "lower than")
+        self.assertEqual(Trip.objects.count(), 0)
+        self.assert_total("100")
+
+    def test_edit_and_delete_correct_the_total(self):
+        self.add(hours_run="2")
+        trip = Trip.objects.get()
+        self.assertEqual(self.client.get(f"/trips/{trip.id}/edit/").status_code, 200)
+        self.post(f"/trips/{trip.id}/edit/", hours_run="5")
+        self.assert_total("105")
+        self.client.post(f"/trips/{trip.id}/delete/")
+        self.assert_total("100")
+
+    def test_other_users_cannot_touch_trips(self):
+        self.add(hours_run="2")
+        trip = Trip.objects.get()
+        self.client.force_login(User.objects.create_user("bo"))
+        for url in [
+            f"/boats/{self.boat.id}/trips/add/",
+            f"/trips/{trip.id}/edit/",
+            f"/trips/{trip.id}/delete/",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+            self.assertEqual(self.client.post(url).status_code, 404, url)
+        self.assert_total("102")

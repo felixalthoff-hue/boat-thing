@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% for engine_form in engine_forms %}
+      <fieldset>
+        <legend>{{ engine_form.engine.name }} (total now {{ engine_form.engine.hours }} h)</legend>
+        {{ engine_form.as_p }}
+      </fieldset>
+    {% endfor %}
+    <button>Save trip</button>
+  </form>
+  <p><a href="{% url 'boat_detail' boat.id %}">Cancel</a></p>
+{% endblock %}
