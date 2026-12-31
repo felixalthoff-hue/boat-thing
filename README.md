@@ -4,15 +4,23 @@ Track boat trips, engine hours and upcoming maintenance. Built with Python and D
 
 ## Run it
 
-You need Python 3.12 or newer. On Windows:
+You need Python 3.10 or newer. Run these one at a time from the project folder.
 
-    py -m venv .venv
-    .venv\Scripts\activate
-    pip install -r requirements.txt
+### macOS or Linux
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
     python manage.py migrate
     python manage.py runserver
 
-On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate` for the first two lines.
+### Windows
+
+    py -m venv .venv
+    .venv\Scripts\activate
+    python -m pip install -r requirements.txt
+    python manage.py migrate
+    python manage.py runserver
 
 Then open http://127.0.0.1:8000 and create an account. Run the tests with `python manage.py test`.
 
