@@ -1,60 +1,96 @@
 {% extends "base.html" %}
+{% block width %}wide{% endblock %}
 {% block content %}
-  <p><a href="{% url 'home' %}">&larr; My boats</a></p>
+  <a class="button secondary" href="{% url 'home' %}">My boats</a>
   <h1>{{ boat.name }}</h1>
-  <p>{{ boat.get_kind_display }} ·
-    <a href="{% url 'boat_edit' boat.id %}">Edit</a> ·
-    <a href="{% url 'boat_delete' boat.id %}">Delete</a></p>
+  <p class="muted">{{ boat.get_kind_display }}</p>
+  <div class="actions">
+    <a class="button" href="{% url 'trip_add' boat.id %}">Log a trip</a>
+    <a class="button secondary" href="{% url 'boat_edit' boat.id %}">Edit boat</a>
+    <a class="button quiet-danger" href="{% url 'boat_delete' boat.id %}">Delete boat</a>
+  </div>
+  <nav class="jump" aria-label="Sections">
+    <a class="button secondary" href="#engines">Engines</a>
+    <a class="button secondary" href="#maintenance">Service</a>
+    <a class="button secondary" href="#trips">Trips</a>
+  </nav>
 
-  <h2>Engines</h2>
-  <ul>
-    {% for engine in boat.engines.all %}
-      <li>
-        <strong>{{ engine.name }}</strong>: {{ engine.get_mounting_display }},
-        {{ engine.get_fuel_display }}, {{ engine.get_stroke_display }}, {{ engine.hours }} h
-        <br>
-        <a href="{% url 'engine_edit' engine.id %}">Edit</a> ·
-        <a href="{% url 'engine_delete' engine.id %}">Delete</a>
-      </li>
-    {% empty %}
-      <li>No engines yet.</li>
-    {% endfor %}
-  </ul>
-  <p><a href="{% url 'engine_add' boat.id %}">Add an engine</a></p>
+  <section class="section" id="engines">
+    <div class="section-head">
+      <h2>Engines</h2>
+      <a class="button secondary" href="{% url 'engine_add' boat.id %}">Add an engine</a>
+    </div>
+    <ul class="list">
+      {% for engine in boat.engines.all %}
+        <li class="card">
+          <div class="meter-row">
+            <div>
+              <span class="card-title">{{ engine.name }}</span><br>
+              <span class="muted">{{ engine.get_mounting_display }}, {{ engine.get_fuel_display|lower }}, {{ engine.get_stroke_display }}</span>
+            </div>
+            <span class="meter">{{ engine.hours }}<small>hours</small></span>
+          </div>
+          <div class="actions">
+            <a class="button secondary" href="{% url 'engine_edit' engine.id %}">Edit</a>
+            <a class="button quiet-danger" href="{% url 'engine_delete' engine.id %}">Delete</a>
+          </div>
+        </li>
+      {% empty %}
+        <li class="empty">Add an engine to track its hours and service.</li>
+      {% endfor %}
+    </ul>
+  </section>
 
-  <h2>Maintenance</h2>
-  <p><a href="{% url 'task_add' boat.id %}">Add a task</a></p>
-  <form method="post" action="{% url 'add_suggested' boat.id %}">
-    {% csrf_token %}
-    <button>Add standard service points</button>
-  </form>
-  <p><small>Adds the usual items for each engine with typical intervals. Check them against your engine's manual.</small></p>
-  <ul>
-    {% for task, status in tasks %}
-      <li>
-        <span class="status status-{{ status.0 }}">{{ status.1 }}</span>
-        <a href="{% url 'task_detail' task.id %}">{{ task.name }}</a>{% if task.engine %} ({{ task.engine.name }}){% endif %}
-        {% if status.2 %}<br>{{ status.2 }}{% endif %}
-      </li>
-    {% empty %}
-      <li>No tasks yet.</li>
-    {% endfor %}
-  </ul>
+  <div class="columns">
+    <section class="section" id="maintenance">
+      <div class="section-head">
+        <h2>Maintenance</h2>
+        <a class="button secondary" href="{% url 'task_add' boat.id %}">Add a task</a>
+      </div>
+      <ul class="list">
+        {% for task, status in tasks %}
+          <li class="card task task-row task-{{ status.0 }}">
+            <a class="task-info task-open" href="{% url 'task_detail' task.id %}">
+              <span>
+                <span class="task-name">{{ task.name }}</span>
+                <span class="status status-{{ status.0 }}">{{ status.1 }}</span>
+                <span class="muted">{% if task.engine %}{{ task.engine.name }}{% if status.0 != 2 and status.2 %}, {% endif %}{% endif %}{% if status.0 != 2 %}{{ status.2 }}{% endif %}</span>
+              </span>
+              <span class="chevron" aria-hidden="true"></span>
+            </a>
+            <a class="button" href="{% url 'record_add' task.id %}" aria-label="Mark {{ task.name }} as done">Done</a>
+          </li>
+        {% empty %}
+          <li class="empty">No tasks yet. Add the standard service points below, or add your own.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'add_suggested' boat.id %}" class="actions">
+        {% csrf_token %}
+        <button class="secondary block">Add standard service points</button>
+      </form>
+      <p class="muted"><small>Adds the usual items for each engine with typical intervals. Check them against your engine's manual.</small></p>
+    </section>
 
-  <h2>Trips</h2>
-  <p><a href="{% url 'trip_add' boat.id %}">Log a trip</a></p>
-  <ul>
-    {% for trip in boat.trips.all %}
-      <li>
-        <strong>{{ trip.date|date:"j M Y" }}</strong>{% if trip.duration is not None %} · {{ trip.duration }} h{% endif %}{% if trip.distance is not None %} · {{ trip.distance }} NM{% endif %}{% if trip.fuel is not None %} · {{ trip.fuel }} l fuel{% endif %}
-        {% for row in trip.engine_hours.all %}<br>{{ row.engine.name }}: {{ row.hours }} engine hours{% endfor %}
-        {% if trip.notes %}<br>{{ trip.notes|linebreaksbr }}{% endif %}
-        <br>
-        <a href="{% url 'trip_edit' trip.id %}">Edit</a> ·
-        <a href="{% url 'trip_delete' trip.id %}">Delete</a>
-      </li>
-    {% empty %}
-      <li>No trips yet.</li>
-    {% endfor %}
-  </ul>
+    <section class="section" id="trips">
+      <div class="section-head">
+        <h2>Trips</h2>
+        <a class="button" href="{% url 'trip_add' boat.id %}">Log a trip</a>
+      </div>
+      <ul class="list">
+        {% for trip in recent_trips %}
+          {% include "boats/trip_card.html" %}
+        {% empty %}
+          <li class="empty">Log your first trip and the engine hours add up from there.</li>
+        {% endfor %}
+      </ul>
+      {% if older_trips %}
+        <details>
+          <summary>Show {{ older_trips|length }} older trip{{ older_trips|length|pluralize }}</summary>
+          <ul class="list">
+            {% for trip in older_trips %}{% include "boats/trip_card.html" %}{% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

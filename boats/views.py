@@ -31,7 +31,11 @@ def get_engine(request, engine_id):
 
 @login_required  # visitors who aren't logged in are sent to the login page
 def home(request):
-    return render(request, "home.html", {"boats": request.user.boats.all()})
+    boats = []
+    for boat in request.user.boats.all():
+        urgencies = [task.status()[0] for task in boat.tasks.all()]
+        boats.append((boat, urgencies.count(0), urgencies.count(1)))
+    return render(request, "home.html", {"boats": boats})
 
 
 @login_required
@@ -39,7 +43,12 @@ def boat_detail(request, boat_id):
     boat = get_boat(request, boat_id)
     tasks = [(task, task.status()) for task in boat.tasks.all()]
     tasks.sort(key=lambda pair: pair[1][0])  # most urgent first
-    return render(request, "boats/detail.html", {"boat": boat, "tasks": tasks})
+    trips = list(boat.trips.all())
+    return render(request, "boats/detail.html", {
+        "boat": boat, "tasks": tasks,
+        # Only the latest few show at first, so the page doesn't grow for ever
+        "recent_trips": trips[:5], "older_trips": trips[5:],
+    })
 
 
 @login_required

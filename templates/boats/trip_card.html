@@ -1,0 +1,14 @@
+<li class="card">
+  <span class="card-title">{{ trip.date|date:"j M Y" }}</span>
+  <ul class="stats">
+    {% if trip.duration is not None %}<li><strong>{{ trip.duration }} h</strong><span>trip time</span></li>{% endif %}
+    {% if trip.distance is not None %}<li><strong>{{ trip.distance }} NM</strong><span>distance</span></li>{% endif %}
+    {% if trip.fuel is not None %}<li><strong>{{ trip.fuel }} l</strong><span>fuel</span></li>{% endif %}
+    {% for row in trip.engine_hours.all %}<li><strong>{{ row.hours }} h</strong><span>{{ row.engine.name }} engine</span></li>{% endfor %}
+  </ul>
+  {% if trip.notes %}<p>{{ trip.notes|linebreaksbr }}</p>{% endif %}
+  <div class="actions">
+    <a class="button secondary" href="{% url 'trip_edit' trip.id %}">Edit</a>
+    <a class="button quiet-danger" href="{% url 'trip_delete' trip.id %}">Delete</a>
+  </div>
+</li>

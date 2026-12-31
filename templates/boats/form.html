@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>{{ title }}</h1>
-  <form method="post">
+  <form method="post" class="card form-card">
     {% csrf_token %}
     {{ form.as_p }}
-    <button>Save</button>
+    <div class="actions">
+      <button>Save</button>
+      <a class="button secondary" href="{{ back|default:'/' }}">Cancel</a>
+    </div>
   </form>
-  <p><a href="{{ back|default:'/' }}">Cancel</a></p>
 {% endblock %}

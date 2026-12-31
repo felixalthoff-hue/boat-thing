@@ -2,9 +2,11 @@
 {% block content %}
   <h1>Delete {{ name }}?</h1>
   <p>This can't be undone.</p>
-  <form method="post">
+  <form method="post" class="form-card">
     {% csrf_token %}
-    <button>Yes, delete</button>
+    <div class="actions">
+      <button class="danger">Yes, delete</button>
+      <a class="button secondary" href="{{ back|default:'/' }}">Cancel</a>
+    </div>
   </form>
-  <p><a href="{{ back|default:'/' }}">Cancel</a></p>
 {% endblock %}

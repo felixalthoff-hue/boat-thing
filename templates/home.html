@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>My boats</h1>
-  <ul>
-    {% for boat in boats %}
-      <li><a href="{% url 'boat_detail' boat.id %}">{{ boat.name }}</a> ({{ boat.get_kind_display }})</li>
+  <ul class="list">
+    {% for boat, overdue, soon in boats %}
+      <li>
+        <a class="card" href="{% url 'boat_detail' boat.id %}">
+          <span class="card-title">{{ boat.name }}</span><br>
+          <span class="muted">{{ boat.get_kind_display }}</span>
+          {% if overdue %}<span class="status status-0">{{ overdue }} overdue</span>{% endif %}
+          {% if soon %}<span class="status status-1">{{ soon }} due soon</span>{% endif %}
+        </a>
+      </li>
     {% empty %}
-      <li>No boats yet.</li>
+      <li class="empty">Add your first boat to start logging trips and maintenance.</li>
     {% endfor %}
   </ul>
-  <p><a href="{% url 'boat_add' %}">Add a boat</a></p>
+  <div class="actions"><a class="button block" href="{% url 'boat_add' %}">Add a boat</a></div>
 {% endblock %}

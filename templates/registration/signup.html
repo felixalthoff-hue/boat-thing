@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
   <h1>Create an account</h1>
-  <form method="post">
+  <form method="post" class="card form-card">
     {% csrf_token %}
     {{ form.as_p }}
-    <button>Sign up</button>
+    <div class="actions">
+      <button class="block">Sign up</button>
+      <a class="button secondary block" href="{% url 'login' %}">I already have an account</a>
+    </div>
   </form>
-  <p><a href="{% url 'login' %}">I already have an account</a></p>
 {% endblock %}

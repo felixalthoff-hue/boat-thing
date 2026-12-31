@@ -2,7 +2,7 @@
 {% load static %}
 {% block content %}
   <h1>{{ title }}</h1>
-  <form method="post">
+  <form method="post" class="card form-card">
     {% csrf_token %}
     {{ form.as_p }}
     {% for engine_form in engine_forms %}
@@ -16,8 +16,10 @@
         {% endif %}
       </fieldset>
     {% endfor %}
-    <button>Save trip</button>
+    <div class="actions">
+      <button>Save trip</button>
+      <a class="button secondary" href="{% url 'boat_detail' boat.id %}">Cancel</a>
+    </div>
   </form>
-  <p><a href="{% url 'boat_detail' boat.id %}">Cancel</a></p>
   <script src="{% static 'boats/trip_form.js' %}"></script>
 {% endblock %}
