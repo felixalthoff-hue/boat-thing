@@ -26,39 +26,52 @@ class TripForm(forms.ModelForm):
             "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
+        labels = {
+            "duration": "Trip time in hours (optional)",
+            "distance": "Distance in nautical miles (optional)",
+            "fuel": "Fuel used in litres (optional)",
+            "notes": "Notes (optional)",
+        }
 
 
 class EngineHoursForm(forms.Form):
     """The hours fields for one engine. The trip page has one of these per engine."""
 
-    hours_run = forms.DecimalField(
-        label="Hours run", required=False, min_value=0, max_digits=6, decimal_places=1
-    )
-    meter = forms.DecimalField(
-        label="or meter reading after the trip",
+    hours = forms.DecimalField(
+        label="Hours run (optional)",
         required=False, min_value=0, max_digits=8, decimal_places=1,
     )
+    is_total = forms.BooleanField(
+        label="Enter total engine hours (meter reading) instead", required=False
+    )
 
-    def __init__(self, *args, engine, allow_meter, **kwargs):
+    def __init__(self, *args, engine, allow_total, **kwargs):
         super().__init__(*args, prefix=f"engine{engine.id}", **kwargs)
         self.engine = engine
-        if not allow_meter:  # when editing an old trip, only hours run makes sense
-            del self.fields["meter"]
+        if not allow_total:  # when editing an old trip, only hours run makes sense
+            del self.fields["is_total"]
+            return
+        # The script in trip_form.js uses these when the box is ticked
+        self.fields["is_total"].widget.attrs.update(
+            {"data-total": str(engine.hours), "data-hours": self["hours"].auto_id}
+        )
+        if self["is_total"].value():  # page shown again after an error
+            self.fields["hours"].label = "Total engine hours (optional)"
 
     def clean(self):
         data = super().clean()
-        run, meter = data.get("hours_run"), data.get("meter")
-        if run is not None and meter is not None:
-            raise forms.ValidationError("Fill in hours run or meter reading, not both.")
-        if meter is not None and meter < self.engine.hours:
+        hours = data.get("hours")
+        if data.get("is_total") and hours is not None and hours < self.engine.hours:
             raise forms.ValidationError(
-                f"The meter reading is lower than the current total of {self.engine.hours} h. "
-                "For an older trip, use hours run instead."
+                f"The total is lower than the current total of {self.engine.hours} h. "
+                "For an older trip, untick the box and enter hours run."
             )
         return data
 
     def hours_for_trip(self):
-        meter = self.cleaned_data.get("meter")
-        if meter is not None:
-            return meter - self.engine.hours
-        return self.cleaned_data.get("hours_run") or Decimal(0)
+        hours = self.cleaned_data.get("hours")
+        if hours is None:
+            return Decimal(0)
+        if self.cleaned_data.get("is_total"):
+            return hours - self.engine.hours
+        return hours

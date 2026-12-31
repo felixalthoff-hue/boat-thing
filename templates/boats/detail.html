@@ -27,7 +27,7 @@
   <ul>
     {% for trip in boat.trips.all %}
       <li>
-        <strong>{{ trip.date|date:"j M Y" }}</strong>: {{ trip.duration }} h{% if trip.distance is not None %}, {{ trip.distance }} NM{% endif %}{% if trip.fuel is not None %}, {{ trip.fuel }} l fuel{% endif %}
+        <strong>{{ trip.date|date:"j M Y" }}</strong>{% if trip.duration is not None %} · {{ trip.duration }} h{% endif %}{% if trip.distance is not None %} · {{ trip.distance }} NM{% endif %}{% if trip.fuel is not None %} · {{ trip.fuel }} l fuel{% endif %}
         {% for row in trip.engine_hours.all %}<br>{{ row.engine.name }}: {{ row.hours }} engine hours{% endfor %}
         {% if trip.notes %}<br>{{ trip.notes|linebreaksbr }}{% endif %}
         <br>

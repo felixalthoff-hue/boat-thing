@@ -3,3 +3,5 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
 input, select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; font-size: 1rem; }
 button { padding: .5rem 1rem; font-size: 1rem; }
+/* A checkbox sits beside its label instead of filling the row */
+input[type="checkbox"] { display: inline; width: auto; margin-right: .5rem; }

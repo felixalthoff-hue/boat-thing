@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
   <h1>{{ title }}</h1>
   <form method="post">
@@ -7,10 +8,16 @@
     {% for engine_form in engine_forms %}
       <fieldset>
         <legend>{{ engine_form.engine.name }} (total now {{ engine_form.engine.hours }} h)</legend>
-        {{ engine_form.as_p }}
+        {{ engine_form.non_field_errors }}
+        {{ engine_form.hours.errors }}
+        <p>{{ engine_form.hours.label_tag }} {{ engine_form.hours }}</p>
+        {% if engine_form.is_total %}
+          <p><label>{{ engine_form.is_total }} {{ engine_form.is_total.label }}</label></p>
+        {% endif %}
       </fieldset>
     {% endfor %}
     <button>Save trip</button>
   </form>
   <p><a href="{% url 'boat_detail' boat.id %}">Cancel</a></p>
+  <script src="{% static 'boats/trip_form.js' %}"></script>
 {% endblock %}

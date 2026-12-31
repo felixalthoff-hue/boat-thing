@@ -108,11 +108,11 @@ class TripTests(TestCase):
         self.assertEqual(self.engine.hours, Decimal(expected))
 
     def test_hours_run_adds_to_total(self):
-        self.add(hours_run="2.5")
+        self.add(hours="2.5")
         self.assert_total("102.5")
 
-    def test_meter_reading_gives_difference(self):
-        self.add(meter="104.2")
+    def test_total_hours_gives_difference(self):
+        self.add(hours="104.2", is_total="on")
         self.assert_total("104.2")
         self.assertEqual(Trip.objects.get().engine_hours.get().hours, Decimal("4.2"))
 
@@ -121,23 +121,22 @@ class TripTests(TestCase):
         self.assertEqual(Trip.objects.count(), 1)
         self.assert_total("100")
 
-    def test_both_or_too_low_reading_rejected(self):
-        self.assertContains(self.add(hours_run="1", meter="105"), "not both")
-        self.assertContains(self.add(meter="99"), "lower than")
+    def test_too_low_total_rejected(self):
+        self.assertContains(self.add(hours="99", is_total="on"), "lower than")
         self.assertEqual(Trip.objects.count(), 0)
         self.assert_total("100")
 
     def test_edit_and_delete_correct_the_total(self):
-        self.add(hours_run="2")
+        self.add(hours="2")
         trip = Trip.objects.get()
         self.assertEqual(self.client.get(f"/trips/{trip.id}/edit/").status_code, 200)
-        self.post(f"/trips/{trip.id}/edit/", hours_run="5")
+        self.post(f"/trips/{trip.id}/edit/", hours="5")
         self.assert_total("105")
         self.client.post(f"/trips/{trip.id}/delete/")
         self.assert_total("100")
 
     def test_other_users_cannot_touch_trips(self):
-        self.add(hours_run="2")
+        self.add(hours="2")
         trip = Trip.objects.get()
         self.client.force_login(User.objects.create_user("bo"))
         for url in [
@@ -148,3 +147,12 @@ class TripTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 404, url)
             self.assertEqual(self.client.post(url).status_code, 404, url)
         self.assert_total("102")
+
+    def test_only_date_is_needed(self):
+        self.client.post(f"/boats/{self.boat.id}/trips/add/", {"date": "2026-06-01"})
+        self.assertIsNone(Trip.objects.get().duration)
+        self.assertContains(self.client.get(f"/boats/{self.boat.id}/"), "1 Jun 2026")
+
+    def test_checkbox_knows_the_current_total(self):
+        response = self.client.get(f"/boats/{self.boat.id}/trips/add/")
+        self.assertContains(response, 'data-total="100.0"')

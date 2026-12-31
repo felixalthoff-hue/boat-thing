@@ -126,8 +126,8 @@ def trip_page(request, boat, trip=None):
     form = TripForm(data, instance=trip or Trip(boat=boat))
     engine_forms = [
         EngineHoursForm(
-            data, engine=engine, allow_meter=is_new,
-            initial={"hours_run": old_hours.get(engine.id)},
+            data, engine=engine, allow_total=is_new,
+            initial={"hours": old_hours.get(engine.id)},
         )
         for engine in boat.engines.all()
     ]

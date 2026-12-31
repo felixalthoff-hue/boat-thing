@@ -67,7 +67,7 @@ class Trip(models.Model):
     boat = models.ForeignKey(Boat, on_delete=models.CASCADE, related_name="trips")
     date = models.DateField(default=timezone.localdate)
     duration = models.DecimalField(
-        "duration (hours)", max_digits=6, decimal_places=1,
+        "duration (hours)", max_digits=6, decimal_places=1, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0.1"))],
     )
     distance = models.DecimalField(
