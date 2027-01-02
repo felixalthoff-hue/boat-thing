@@ -18,14 +18,20 @@ function update() {
   if (group) model.insertBefore(group, other);
   model.value = [...model.options].some((o) => o.value === chosen) ? chosen : "";
 
-  const listed = model.value.includes("|");
+  // Engine details are only asked for when the engine is typed in by hand
+  const typed = make.value === "other" || model.value === "other";
   show("make_other", make.value === "other");
   show("model_choice", Boolean(group));
-  show("model_other", make.value === "other" || model.value === "other");
-  ["mounting", "fuel", "stroke", "schedule"].forEach((name) => show(name, !listed));
-  // A hidden field must not be required, or the browser refuses to save
+  show("model_other", typed);
+  ["mounting", "fuel", "stroke", "schedule"].forEach((name) => show(name, typed));
+
+  // Only visible fields may be required, or the browser refuses to save
+  const field = (name) => document.getElementById(`id_${name}`);
+  field("model_choice").required = Boolean(group);
+  field("make_other").required = make.value === "other";
+  field("model_other").required = typed;
   ["mounting", "fuel", "stroke"].forEach((name) => {
-    document.getElementById(`id_${name}`).required = !listed;
+    field(name).required = typed;
   });
 }
 

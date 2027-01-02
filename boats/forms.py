@@ -25,7 +25,7 @@ class EngineForm(forms.ModelForm):
     """
 
     make_choice = forms.ChoiceField(
-        label="Make (optional)", required=False,
+        label="Make", required=False,
         choices=[("", "Choose a make"), *[(m, m) for m in CATALOGUE], (OTHER, "Other (type it in)")],
     )
     model_choice = forms.ChoiceField(
@@ -55,6 +55,8 @@ class EngineForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         engine = self.instance
+        # The browser asks for a make, since it decides which other fields show
+        self.fields["make_choice"].widget.attrs["required"] = True
         if engine.model in CATALOGUE.get(engine.make, []):
             self.initial["make_choice"] = engine.make
             self.initial["model_choice"] = f"{engine.make}|{engine.model}"
