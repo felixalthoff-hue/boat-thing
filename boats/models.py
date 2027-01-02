@@ -8,6 +8,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .manufacturer_schedules import SCHEDULES
+
 
 class Boat(models.Model):
     class Kind(models.TextChoices):
@@ -57,6 +59,9 @@ class Engine(models.Model):
         validators=[MinValueValidator(0)],
         help_text="The reading on the hour meter now, or your best estimate",
     )
+
+    # Key into SCHEDULES, or empty for none
+    schedule = models.CharField("maker's service schedule (optional)", max_length=60, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -134,11 +139,18 @@ class MaintenanceTask(models.Model):
     # True while the intervals are our general values, not ones the owner entered
     typical_interval = models.BooleanField(default=False, editable=False)
 
+    # Key into SCHEDULES while the intervals are the maker's, otherwise empty
+    source = models.CharField(max_length=60, blank=True, editable=False)
+
     class Meta:
         ordering = ["name", "id"]
 
     def __str__(self):
         return self.name
+
+    def source_schedule(self):
+        """The maker's schedule these intervals came from, if any."""
+        return SCHEDULES.get(self.source)
 
     def status(self):
         """Work out whether the task is due. Returns (urgency, label, details).

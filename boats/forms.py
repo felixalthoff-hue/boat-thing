@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
+from .manufacturer_schedules import SCHEDULES, choices
 from .models import Boat, Engine, MaintenanceTask, ServiceRecord, Trip
 
 
@@ -16,7 +17,22 @@ class BoatForm(forms.ModelForm):
 class EngineForm(forms.ModelForm):
     class Meta:
         model = Engine
-        fields = ["name", "mounting", "fuel", "stroke", "hours"]
+        fields = ["name", "mounting", "fuel", "stroke", "hours", "schedule"]
+
+    schedule = forms.ChoiceField(
+        label="Maker's service schedule (optional)", required=False, choices=choices
+    )
+
+    def clean(self):
+        data = super().clean()
+        schedule = SCHEDULES.get(data.get("schedule"))
+        if schedule and any(data.get(k) != schedule[k] for k in ("mounting", "fuel", "stroke")):
+            self.add_error(
+                "schedule",
+                f"This schedule is for {schedule['stroke']}-stroke {schedule['fuel']} "
+                f"{schedule['mounting']} engines.",
+            )
+        return data
 
 
 class TripForm(forms.ModelForm):

@@ -267,3 +267,49 @@ class MaintenanceTests(TestCase):
             self.assertEqual(self.client.post(url).status_code, 404, url)
         self.assertEqual(self.client.post(f"/boats/{b}/tasks/suggested/").status_code, 404)
         self.assertEqual(self.boat.tasks.count(), 1)
+
+
+class ManufacturerScheduleTests(TestCase):
+    KEY = "mercury-fourstroke-75-115"
+
+    def setUp(self):
+        self.anna = User.objects.create_user("anna")
+        self.boat = Boat.objects.create(owner=self.anna, name="Albatross")
+        self.engine = Engine.objects.create(
+            boat=self.boat, name="Main", mounting="outboard", fuel="petrol"
+        )
+        self.client.force_login(self.anna)
+
+    def add_points(self):
+        self.client.post(f"/boats/{self.boat.id}/tasks/suggested/")
+
+    def choose_schedule(self):
+        self.engine.schedule = self.KEY
+        self.engine.save()
+
+    def impeller(self):
+        return self.boat.tasks.get(name="Water pump impeller")
+
+    def test_maker_figures_replace_typical_ones(self):
+        self.add_points()
+        self.assertEqual(self.impeller().interval_hours, 100)
+        self.choose_schedule()
+        self.add_points()
+        task = self.impeller()
+        self.assertEqual((task.interval_hours, task.interval_months), (300, 36))
+        self.assertFalse(task.typical_interval)
+        self.assertContains(self.client.get(f"/tasks/{task.id}/"), "8M0231611")
+
+    def test_owner_intervals_are_kept(self):
+        self.boat.tasks.create(engine=self.engine, name="Water pump impeller", interval_hours=150)
+        self.choose_schedule()
+        self.add_points()
+        self.assertEqual(self.impeller().interval_hours, 150)
+
+    def test_schedule_must_suit_the_engine(self):
+        response = self.client.post(
+            f"/engines/{self.engine.id}/edit/",
+            {"name": "Main", "mounting": "outboard", "fuel": "petrol", "stroke": 2,
+             "hours": "0", "schedule": self.KEY},
+        )
+        self.assertContains(response, "This schedule is for 4-stroke")

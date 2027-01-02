@@ -11,6 +11,9 @@
         {% if task.interval_hours and task.interval_months %}or{% endif %}
         {% if task.interval_months %}{{ task.interval_months }} months{% endif %}
         {% if not task.interval_hours and not task.interval_months %}not set{% endif %}
+        {% with schedule=task.source_schedule %}{% if schedule %}
+          <br><small class="muted">From <a href="{{ schedule.url }}">{{ schedule.manual }}</a>. Check that it matches your engine.</small>
+        {% endif %}{% endwith %}
         {% if task.typical_interval %}<br><small class="muted">Typical value. Check your engine's manual.</small>{% endif %}
       </p>
     </div>

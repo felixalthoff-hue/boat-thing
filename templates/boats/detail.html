@@ -61,14 +61,14 @@
             <a class="button" href="{% url 'record_add' task.id %}" aria-label="Mark {{ task.name }} as done">Done</a>
           </li>
         {% empty %}
-          <li class="empty">No tasks yet. Add the standard service points below, or add your own.</li>
+          <li class="empty">No tasks yet. Add service points below, or add your own tasks.</li>
         {% endfor %}
       </ul>
       <form method="post" action="{% url 'add_suggested' boat.id %}" class="actions">
         {% csrf_token %}
-        <button class="secondary block">Add standard service points</button>
+        <button class="secondary block">Add service points</button>
       </form>
-      <p class="muted"><small>Adds the usual items for each engine with typical intervals. Check them against your engine's manual.</small></p>
+      <p class="muted"><small>Uses the maker's schedule where you've chosen one on the engine, and typical intervals otherwise. Check them against your engine's manual.</small></p>
     </section>
 
     <section class="section" id="trips">
