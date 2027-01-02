@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.utils import timezone
 
+from .engine_catalogue import CATALOGUE, MODEL_SCHEDULES
 from .manufacturer_schedules import SCHEDULES, choices
 from .models import Boat, Engine, MaintenanceTask, ServiceRecord, Trip
 
@@ -14,17 +15,84 @@ class BoatForm(forms.ModelForm):
         fields = ["name", "kind"]  # owner is set by the view, never by the user
 
 
-class EngineForm(forms.ModelForm):
-    class Meta:
-        model = Engine
-        fields = ["name", "mounting", "fuel", "stroke", "hours", "schedule"]
+OTHER = "other"
 
+
+class EngineForm(forms.ModelForm):
+    """Make and model come from dropdowns, with "Other" for typing them in.
+
+    A model from the catalogue decides the mounting, fuel, stroke and schedule.
+    """
+
+    make_choice = forms.ChoiceField(
+        label="Make (optional)", required=False,
+        choices=[("", "Choose a make"), *[(m, m) for m in CATALOGUE], (OTHER, "Other (type it in)")],
+    )
+    model_choice = forms.ChoiceField(
+        label="Model", required=False,
+        choices=[
+            ("", "Choose a model"),
+            # Grouped by make; engine_form.js shows only the chosen make's group
+            *[(make, [(f"{make}|{m}", m) for m in models]) for make, models in CATALOGUE.items()],
+            (OTHER, "Other (type it in)"),
+        ],
+    )
+    make_other = forms.CharField(label="Make, typed in", required=False, max_length=40)
+    model_other = forms.CharField(label="Model, typed in", required=False, max_length=60)
     schedule = forms.ChoiceField(
         label="Maker's service schedule (optional)", required=False, choices=choices
     )
 
+    field_order = [
+        "name", "make_choice", "make_other", "model_choice", "model_other",
+        "mounting", "fuel", "stroke", "hours", "schedule",
+    ]
+
+    class Meta:
+        model = Engine
+        fields = ["name", "mounting", "fuel", "stroke", "hours"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        engine = self.instance
+        if engine.model in CATALOGUE.get(engine.make, []):
+            self.initial["make_choice"] = engine.make
+            self.initial["model_choice"] = f"{engine.make}|{engine.model}"
+        elif engine.make or engine.model:
+            known = engine.make in CATALOGUE
+            self.initial["make_choice"] = engine.make if known else OTHER
+            self.initial["make_other"] = "" if known else engine.make
+            self.initial["model_choice"] = OTHER
+            self.initial["model_other"] = engine.model
+        self.initial["schedule"] = engine.schedule
+        # A catalogue model fills these in, so they needn't be chosen
+        if "|" in self.data.get(self.add_prefix("model_choice"), ""):
+            for name in ("mounting", "fuel", "stroke"):
+                self.fields[name].required = False
+
     def clean(self):
         data = super().clean()
+        make = data.get("make_choice", "")
+        choice = data.get("model_choice", "")
+        if "|" in choice:
+            chosen_make, model = choice.split("|", 1)
+            if make != chosen_make:
+                self.add_error("model_choice", "Choose a model from the make above.")
+                return data
+            data.update(mounting="outboard", fuel="petrol", stroke=4)
+            self.instance.make, self.instance.model = make, model
+            self.instance.schedule = MODEL_SCHEDULES.get((make, model), "")
+            return data
+
+        if make == OTHER:
+            make = data.get("make_other", "")
+            if not make:
+                self.add_error("make_other", "Type the make.")
+        model = data.get("model_other", "") if choice == OTHER or data.get("make_choice") == OTHER else ""
+        if choice == OTHER and not model:
+            self.add_error("model_other", "Type the model.")
+        self.instance.make, self.instance.model = make, model
+
         schedule = SCHEDULES.get(data.get("schedule"))
         if schedule and any(data.get(k) != schedule[k] for k in ("mounting", "fuel", "stroke")):
             self.add_error(
@@ -32,6 +100,7 @@ class EngineForm(forms.ModelForm):
                 f"This schedule is for {schedule['stroke']}-stroke {schedule['fuel']} "
                 f"{schedule['mounting']} engines.",
             )
+        self.instance.schedule = data.get("schedule", "")
         return data
 
 

@@ -313,3 +313,44 @@ class ManufacturerScheduleTests(TestCase):
              "hours": "0", "schedule": self.KEY},
         )
         self.assertContains(response, "This schedule is for 4-stroke")
+
+
+class EngineCatalogueTests(TestCase):
+    def setUp(self):
+        self.anna = User.objects.create_user("anna")
+        self.boat = Boat.objects.create(owner=self.anna, name="Albatross")
+        self.client.force_login(self.anna)
+
+    def add(self, **data):
+        return self.client.post(
+            f"/boats/{self.boat.id}/engines/add/", {"name": "Main", "hours": "0", **data}
+        )
+
+    def test_catalogue_model_fills_in_the_rest(self):
+        self.add(make_choice="Mercury", model_choice="Mercury|FourStroke 115")
+        engine = Engine.objects.get()
+        self.assertEqual((engine.make, engine.model), ("Mercury", "FourStroke 115"))
+        self.assertEqual((engine.mounting, engine.fuel, engine.stroke), ("outboard", "petrol", 4))
+        self.assertEqual(engine.schedule, "mercury-fourstroke-75-115")
+
+    def test_typed_in_make_and_model(self):
+        self.add(
+            make_choice="other", make_other="Volvo Penta", model_other="D2-40",
+            mounting="inboard", fuel="diesel", stroke="4",
+        )
+        engine = Engine.objects.get()
+        self.assertEqual((engine.make, engine.model, engine.schedule), ("Volvo Penta", "D2-40", ""))
+        page = self.client.get(f"/engines/{engine.id}/edit/")
+        self.assertContains(page, 'value="D2-40"')
+
+    def test_missing_model_of_a_listed_make(self):
+        self.add(
+            make_choice="Yamaha", model_choice="other", model_other="F80",
+            mounting="outboard", fuel="petrol", stroke="4",
+        )
+        self.assertEqual(str(Engine.objects.get().model), "F80")
+
+    def test_model_must_match_make(self):
+        response = self.add(make_choice="Honda", model_choice="Yamaha|F115")
+        self.assertContains(response, "from the make above")
+        self.assertFalse(Engine.objects.exists())

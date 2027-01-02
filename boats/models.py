@@ -48,6 +48,8 @@ class Engine(models.Model):
     # A boat can have several engines
     boat = models.ForeignKey(Boat, on_delete=models.CASCADE, related_name="engines")
     name = models.CharField(max_length=100, help_text="For example: Main, Port or Starboard")
+    make = models.CharField(max_length=40, blank=True)
+    model = models.CharField(max_length=60, blank=True)
     mounting = models.CharField(max_length=10, choices=Mounting.choices)
     fuel = models.CharField(max_length=10, choices=Fuel.choices)
     stroke = models.IntegerField(choices=Stroke.choices, default=Stroke.FOUR)

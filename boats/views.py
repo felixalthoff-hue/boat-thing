@@ -90,7 +90,7 @@ def engine_add(request, boat_id):
         engine.boat = boat
         engine.save()
         return redirect("boat_detail", boat_id=boat.id)
-    return render(request, "boats/form.html", {"form": form, "title": f"Add an engine to {boat.name}"})
+    return render(request, "boats/form.html", {"form": form, "title": f"Add an engine to {boat.name}", "script": "boats/engine_form.js"})
 
 
 @login_required
@@ -100,7 +100,7 @@ def engine_edit(request, engine_id):
     if form.is_valid():
         form.save()
         return redirect("boat_detail", boat_id=engine.boat_id)
-    return render(request, "boats/form.html", {"form": form, "title": f"Edit {engine.name}"})
+    return render(request, "boats/form.html", {"form": form, "title": f"Edit {engine.name}", "script": "boats/engine_form.js"})
 
 
 @login_required

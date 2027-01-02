@@ -33,6 +33,7 @@ Then open http://127.0.0.1:8000 and create an account. Run the tests with `pytho
 | `boats/urls.py` | The app's web addresses |
 | `boats/views.py` | Code that builds each page |
 | `boats/maintenance_views.py` | Pages for maintenance |
+| `boats/engine_catalogue.py` | Makes and models in the dropdowns |
 | `boats/suggestions.py` | Typical service lists |
 | `boats/manufacturer_schedules.py` | Schedules from engine makers' manuals |
 | `boats/forms.py` | Input forms and their validation |

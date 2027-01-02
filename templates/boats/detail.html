@@ -26,6 +26,7 @@
           <div class="meter-row">
             <div>
               <span class="card-title">{{ engine.name }}</span><br>
+              {% if engine.make or engine.model %}{{ engine.make }} {{ engine.model }}<br>{% endif %}
               <span class="muted">{{ engine.get_mounting_display }}, {{ engine.get_fuel_display|lower }}, {{ engine.get_stroke_display }}</span>
             </div>
             <span class="meter">{{ engine.hours }}<small>hours</small></span>
