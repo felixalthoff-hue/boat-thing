@@ -5,6 +5,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
 
+from .engine_catalogue import CATALOGUE, MODEL_SCHEDULES
+from .manufacturer_schedules import SCHEDULES
 from .models import Boat, Engine, MaintenanceTask, Trip, add_months
 
 
@@ -313,6 +315,28 @@ class ManufacturerScheduleTests(TestCase):
              "hours": "0", "schedule": self.KEY},
         )
         self.assertContains(response, "This schedule is for 4-stroke")
+
+
+    def test_model_without_a_saved_schedule_still_gets_it(self):
+        self.engine.make, self.engine.model = "Mercury", "Verado 600"
+        self.engine.save()
+        self.add_points()
+        task = self.impeller()
+        self.assertEqual((task.interval_hours, task.interval_months), (1000, None))
+
+
+class ScheduleDataTests(TestCase):
+    def test_coverage_matches_the_catalogue(self):
+        for make, model in MODEL_SCHEDULES:
+            self.assertIn(model, CATALOGUE[make])
+        self.assertEqual(set(MODEL_SCHEDULES.values()), set(SCHEDULES))
+        missing = [m for m in CATALOGUE["Mercury"] if ("Mercury", m) not in MODEL_SCHEDULES]
+        self.assertEqual(missing, ["SeaPro 15", "SeaPro 25"])
+
+    def test_no_job_is_listed_twice(self):
+        for key, schedule in SCHEDULES.items():
+            names = [name for name, _, _ in schedule["tasks"]]
+            self.assertEqual(len(names), len(set(names)), key)
 
 
 class EngineCatalogueTests(TestCase):

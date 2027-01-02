@@ -24,8 +24,9 @@ def add_suggested(request, boat_id):
     for engine in boat.engines.all():
         entries = {name: (hours, months, "") for name, hours, months in engine_tasks(engine)}
         # The maker's figures replace typical ones for the same job
-        for name, hours, months in SCHEDULES.get(engine.schedule, {}).get("tasks", []):
-            entries[name] = (hours, months, engine.schedule)
+        key = engine.schedule_key()
+        for name, hours, months in SCHEDULES.get(key, {}).get("tasks", []):
+            entries[name] = (hours, months, key)
         for name, (hours, months, source) in entries.items():
             put_task(boat, engine, name, hours, months, source)
     return redirect("boat_detail", boat_id=boat.id)

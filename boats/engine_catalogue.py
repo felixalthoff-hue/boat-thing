@@ -34,12 +34,32 @@ CATALOGUE = {
     ),
 }
 
-# Which models each maker's schedule covers (see manufacturer_schedules.py)
-MODEL_SCHEDULES = {
-    ("Mercury", model): "mercury-fourstroke-75-115"
-    for model in [
+# Which models each schedule in manufacturer_schedules.py covers.
+# SeaPro 15 and 25 have none: no manual checked so far names them.
+_COVERAGE = {
+    "mercury-fourstroke-2-3": _models("FourStroke ", "2.5 3.5"),
+    "mercury-fourstroke-4-6": _models("FourStroke ", "4 5 6"),
+    "mercury-fourstroke-8-9": _models("FourStroke ", "8 9.9"),
+    "mercury-fourstroke-15-20": _models("FourStroke ", "15 20"),
+    "mercury-fourstroke-25": ["FourStroke 25"],
+    "mercury-fourstroke-30-60": _models("FourStroke ", "30 40 50 60"),
+    "mercury-seapro-40-60": _models("SeaPro ", "40 60"),
+    "mercury-fourstroke-75-115": [
         *_models("FourStroke ", "75 80 90 100 115"),
         *_models("SeaPro ", "75 80 90 100 115"),
         "Pro XS 115",
-    ]
+    ],
+    "mercury-150": ["FourStroke 150", "Pro XS 150", "SeaPro 150"],
+    "mercury-v6-v8": [
+        *_models("FourStroke ", "175 200 225 250 300"),
+        *_models("Pro XS ", "175 200 225 250 300"),
+        *_models("SeaPro ", "200 225 250 300"),
+    ],
+    "mercury-verado-v8": _models("Verado ", "250 300"),
+    "mercury-verado-v10": _models("Verado ", "350 400"),
+    "mercury-verado-v12": ["Verado 600"],
+}
+
+MODEL_SCHEDULES = {
+    ("Mercury", model): key for key, models in _COVERAGE.items() for model in models
 }

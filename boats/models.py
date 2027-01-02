@@ -8,6 +8,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from .engine_catalogue import MODEL_SCHEDULES
 from .manufacturer_schedules import SCHEDULES
 
 
@@ -67,6 +68,19 @@ class Engine(models.Model):
 
     class Meta:
         ordering = ["name"]
+
+    def schedule_key(self):
+        """The maker's schedule to use: the one saved, else the one for the model.
+
+        Engines saved before their model had a schedule pick it up this way.
+        """
+        if self.schedule:
+            return self.schedule
+        key = MODEL_SCHEDULES.get((self.make, self.model), "")
+        schedule = SCHEDULES.get(key)
+        if schedule and all(getattr(self, f) == schedule[f] for f in ("mounting", "fuel", "stroke")):
+            return key
+        return ""
 
     def __str__(self):
         return f"{self.name} ({self.boat})"
